@@ -2,11 +2,13 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../utils/constants';
+import { getColors } from '../utils/constants';
+import { ExpenseContext } from '../context/ExpenseContext';
 
 // Pantallas
 import HomeScreen from '../screens/HomeScreen';
 import AddExpenseScreen from '../screens/AddExpenseScreen';
+import AddIncomeScreen from '../screens/AddIncomeScreen';
 import BudgetsScreen from '../screens/BudgetsScreen';
 import GoalsScreen from '../screens/GoalsScreen';
 import StatsScreen from '../screens/StatsScreen';
@@ -16,6 +18,9 @@ const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 const TabNavigator = () => {
+  const { theme } = React.useContext(ExpenseContext);
+  const colors = getColors(theme);
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -42,12 +47,12 @@ const TabNavigator = () => {
 
           return <Ionicons name={iconName} size={size} color={color} />;
         },
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.secondary,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.secondary,
         headerShown: true,
-        headerStyle: { backgroundColor: COLORS.primary },
+        headerStyle: { backgroundColor: colors.primary },
         headerTintColor: '#fff',
-        tabBarStyle: { paddingBottom: 5, height: 60 }
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.background, paddingBottom: 5, height: 60 }
       })}
     >
       <Tab.Screen 
@@ -80,8 +85,11 @@ const TabNavigator = () => {
 };
 
 const AppNavigator = () => {
+  const { theme } = React.useContext(ExpenseContext);
+  const colors = getColors(theme);
+
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="MainTabs" component={TabNavigator} />
       <Stack.Screen 
         name="AddExpense" 
@@ -89,9 +97,20 @@ const AppNavigator = () => {
         options={{ 
           headerShown: true, 
           title: 'Añadir Gasto',
-          headerStyle: { backgroundColor: COLORS.primary },
+          headerStyle: { backgroundColor: colors.primary },
           headerTintColor: '#fff',
           presentation: 'modal' // Se abre como un modal por encima
+        }} 
+      />
+      <Stack.Screen 
+        name="AddIncome" 
+        component={AddIncomeScreen} 
+        options={{ 
+          headerShown: true, 
+          title: 'Añadir Ingreso',
+          headerStyle: { backgroundColor: colors.success }, // success color to differentiate
+          headerTintColor: '#fff',
+          presentation: 'modal'
         }} 
       />
     </Stack.Navigator>

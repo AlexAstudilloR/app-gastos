@@ -1,27 +1,30 @@
 import React, { useContext, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Modal, TextInput } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, Modal, TextInput, Switch } from 'react-native';
 import { ExpenseContext } from '../context/ExpenseContext';
 import { exportDataToExcel } from '../utils/export';
-import { COLORS } from '../utils/constants';
+import { COLORS, getColors } from '../utils/constants';
 import { Ionicons } from '@expo/vector-icons';
 
-const SettingItem = ({ icon, title, subtitle, onPress, destructive }) => (
-  <TouchableOpacity style={styles.settingItem} onPress={onPress}>
-    <View style={[styles.iconContainer, destructive && { backgroundColor: COLORS.danger + '22' }]}>
-      <Ionicons name={icon} size={24} color={destructive ? COLORS.danger : COLORS.primary} />
+const SettingItem = ({ icon, title, subtitle, onPress, destructive, rightElement, colors }) => (
+  <TouchableOpacity style={[styles.settingItem, { borderBottomColor: colors.background }]} onPress={onPress} disabled={!onPress && !!rightElement}>
+    <View style={[styles.iconContainer, { backgroundColor: colors.background }, destructive && { backgroundColor: colors.danger + '22' }]}>
+      <Ionicons name={icon} size={24} color={destructive ? colors.danger : colors.primary} />
     </View>
     <View style={styles.textContainer}>
-      <Text style={[styles.title, destructive && { color: COLORS.danger }]}>{title}</Text>
-      {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+      <Text style={[styles.title, { color: colors.text }, destructive && { color: colors.danger }]}>{title}</Text>
+      {subtitle && <Text style={[styles.subtitle, { color: colors.textLight }]}>{subtitle}</Text>}
     </View>
-    <Ionicons name="chevron-forward" size={20} color={COLORS.textLight} />
+    {rightElement ? rightElement : <Ionicons name="chevron-forward" size={20} color={colors.textLight} />}
   </TouchableOpacity>
 );
 
 const SettingsScreen = () => {
-  const { expenses, budgets, goals, clearAll, userName, updateUserName } = useContext(ExpenseContext);
+  const { expenses, budgets, goals, clearAll, userName, updateUserName, theme, updateTheme } = useContext(ExpenseContext);
   const [modalVisible, setModalVisible] = useState(false);
-  const [tempName, setTempName] = useState(userName || '');
+  const [tempName, setTempName] = useState('');
+
+  const colors = getColors(theme);
+  const dynStyles = getStyles(colors);
 
   const handleExport = async () => {
     if (expenses.length === 0 && budgets.length === 0 && goals.length === 0) {
@@ -62,53 +65,71 @@ const SettingsScreen = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={dynStyles.container}>
       {/* Modal Edición Nombre */}
       <Modal visible={modalVisible} transparent={true} animationType="fade">
-        <View style={styles.modalBg}>
-          <View style={styles.modalContainer}>
-            <Text style={styles.modalTitle}>Editar Perfil</Text>
-            <Text style={styles.modalText}>Introduce tu nuevo nombre:</Text>
+        <View style={dynStyles.modalBg}>
+          <View style={dynStyles.modalContainer}>
+            <Text style={dynStyles.modalTitle}>Editar Perfil</Text>
+            <Text style={dynStyles.modalText}>Introduce tu nuevo nombre:</Text>
             <TextInput
-              style={styles.modalInput}
+              style={dynStyles.modalInput}
               value={tempName}
               onChangeText={setTempName}
               placeholder="Ej. Alex"
+              placeholderTextColor={colors.textLight}
               autoFocus={true}
             />
             <View style={{flexDirection: 'row', justifyContent: 'space-between', width: '100%'}}>
-              <TouchableOpacity style={[styles.modalBtn, {backgroundColor: COLORS.secondary, flex: 1, marginRight: 5}]} onPress={() => setModalVisible(false)}>
-                <Text style={styles.modalBtnText}>Cancelar</Text>
+              <TouchableOpacity style={[dynStyles.modalBtn, {backgroundColor: colors.secondary, flex: 1, marginRight: 5}]} onPress={() => setModalVisible(false)}>
+                <Text style={dynStyles.modalBtnText}>Cancelar</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.modalBtn, {flex: 1, marginLeft: 5}]} onPress={handleSaveName}>
-                <Text style={styles.modalBtnText}>Guardar</Text>
+              <TouchableOpacity style={[dynStyles.modalBtn, {flex: 1, marginLeft: 5}]} onPress={handleSaveName}>
+                <Text style={dynStyles.modalBtnText}>Guardar</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
       </Modal>
 
-      <Text style={styles.header}>Ajustes de la Aplicación</Text>
+      <Text style={dynStyles.header}>Ajustes de la Aplicación</Text>
       
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Perfil</Text>
+      <View style={dynStyles.section}>
+        <Text style={dynStyles.sectionTitle}>Perfil</Text>
         <SettingItem 
+          colors={colors}
           icon="person-outline"
           title="Nombre de Usuario"
           subtitle={userName || "No configurado"}
           onPress={() => { setTempName(userName || ''); setModalVisible(true); }}
         />
+        <SettingItem 
+          colors={colors}
+          icon={theme === 'dark' ? "moon-outline" : "sunny-outline"}
+          title="Modo Oscuro"
+          subtitle="Cambiar de tema claro a oscuro"
+          rightElement={
+            <Switch
+              value={theme === 'dark'}
+              onValueChange={(val) => updateTheme(val ? 'dark' : 'light')}
+              trackColor={{ false: '#767577', true: colors.primary }}
+              thumbColor={theme === 'dark' ? '#FFF' : '#f4f3f4'}
+            />
+          }
+        />
       </View>
       
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Datos y Backup</Text>
+      <View style={dynStyles.section}>
+        <Text style={dynStyles.sectionTitle}>Datos y Backup</Text>
         <SettingItem 
+          colors={colors}
           icon="download-outline"
           title="Exportar a Excel"
           subtitle="Generar reporte completo .xlsx"
           onPress={handleExport}
         />
         <SettingItem 
+          colors={colors}
           icon="notifications-outline"
           title="Notificaciones (Demo)"
           subtitle="Avisos de límite de presupuesto"
@@ -116,9 +137,10 @@ const SettingsScreen = () => {
         />
       </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Avanzado</Text>
+      <View style={dynStyles.section}>
+        <Text style={dynStyles.sectionTitle}>Avanzado</Text>
         <SettingItem 
+          colors={colors}
           icon="trash-bin-outline"
           title="Borrar Todos los Datos"
           subtitle="Elimina toda la base de datos"
@@ -127,12 +149,33 @@ const SettingsScreen = () => {
         />
       </View>
       
-      <Text style={styles.footerText}>Versión 1.0.0</Text>
+      <Text style={dynStyles.footerText}>Versión 1.0.0</Text>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  settingItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 15,
+    paddingHorizontal: 10,
+    borderBottomWidth: 1,
+  },
+  iconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 15,
+  },
+  textContainer: { flex: 1 },
+  title: { fontSize: 16, fontWeight: '500' },
+  subtitle: { fontSize: 12, marginTop: 2 },
+});
+
+const getStyles = (COLORS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background, padding: 20 },
   header: { fontSize: 24, fontWeight: 'bold', color: COLORS.text, marginBottom: 20 },
   section: {
@@ -154,32 +197,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     textTransform: 'uppercase',
   },
-  settingItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 15,
-    paddingHorizontal: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.background,
-  },
-  iconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 15,
-  },
-  textContainer: { flex: 1 },
-  title: { fontSize: 16, color: COLORS.text, fontWeight: '500' },
-  subtitle: { fontSize: 12, color: COLORS.textLight, marginTop: 2 },
   footerText: { textAlign: 'center', color: COLORS.textLight, marginTop: 10 },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' },
-  modalContainer: { backgroundColor: '#FFF', padding: 25, borderRadius: 15, width: '80%', alignItems: 'center', elevation: 5 },
+  modalContainer: { backgroundColor: COLORS.surface, padding: 25, borderRadius: 15, width: '80%', alignItems: 'center', elevation: 5 },
   modalTitle: { fontSize: 22, fontWeight: 'bold', color: COLORS.primary, marginBottom: 10 },
   modalText: { fontSize: 16, color: COLORS.text, marginBottom: 15 },
-  modalInput: { width: '100%', backgroundColor: COLORS.background, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 20, fontSize: 16 },
+  modalInput: { width: '100%', backgroundColor: COLORS.background, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 20, fontSize: 16, color: COLORS.text },
   modalBtn: { backgroundColor: COLORS.success, padding: 12, borderRadius: 8, alignItems: 'center' },
   modalBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 16 }
 });

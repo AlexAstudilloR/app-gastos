@@ -5,6 +5,11 @@ import {
   getExpenses, 
   addExpense, 
   deleteExpense, 
+  getIncomes,
+  addIncome,
+  deleteIncome,
+  updateExpense,
+  updateIncome,
   getBudgets, 
   saveBudget, 
   deleteBudget,
@@ -14,7 +19,9 @@ import {
   deleteGoal,
   clearAllData,
   getUserName,
-  setUserName
+  setUserName,
+  getThemeSetting,
+  setThemeSetting
 } from '../database/database';
 import { CATEGORIES } from '../utils/constants';
 
@@ -30,9 +37,11 @@ export const ExpenseContext = createContext();
 
 export const ExpenseProvider = ({ children }) => {
   const [expenses, setExpenses] = useState([]);
+  const [incomes, setIncomes] = useState([]);
   const [budgets, setBudgets] = useState([]);
   const [goals, setGoals] = useState([]);
   const [userName, setUserNameState] = useState(null);
+  const [theme, setThemeState] = useState('light');
   const [isDBReady, setIsDBReady] = useState(false);
 
   useEffect(() => {
@@ -59,8 +68,14 @@ export const ExpenseProvider = ({ children }) => {
       const name = await getUserName();
       setUserNameState(name);
 
+      const dbTheme = await getThemeSetting();
+      setThemeState(dbTheme);
+
       const expensesData = await getExpenses();
       setExpenses(expensesData);
+
+      const incomesData = await getIncomes();
+      setIncomes(incomesData);
 
       const budgetsData = await getBudgets();
       setBudgets(budgetsData);
@@ -100,7 +115,7 @@ export const ExpenseProvider = ({ children }) => {
         await Notifications.scheduleNotificationAsync({
           content: {
             title: `¡Presupuesto superado! 🚨`,
-            body: `Has superado tu límite de ${limit}€ para ${catLabel}.`,
+            body: `Has superado tu límite de $${limit} para ${catLabel}.`,
           },
           trigger: null,
         });
@@ -139,6 +154,48 @@ export const ExpenseProvider = ({ children }) => {
     }
   };
 
+  const handleAddIncome = async (amount, category, date, note) => {
+    try {
+      await addIncome(amount, category, date, note);
+      await refreshData();
+      return true;
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  };
+
+  const handleDeleteIncome = async (id) => {
+    try {
+      await deleteIncome(id);
+      await refreshData();
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleUpdateExpense = async (id, amount, category, date, note) => {
+    try {
+      await updateExpense(id, amount, category, date, note);
+      await refreshData();
+      return true;
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  };
+
+  const handleUpdateIncome = async (id, amount, category, date, note) => {
+    try {
+      await updateIncome(id, amount, category, date, note);
+      await refreshData();
+      return true;
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  };
+
   const handleSaveBudget = async (category, limit_amount) => {
     try {
       await saveBudget(category, limit_amount);
@@ -162,6 +219,17 @@ export const ExpenseProvider = ({ children }) => {
   const updateUserName = async (name) => {
     try {
       await setUserName(name);
+      await refreshData();
+      return true;
+    } catch (e) {
+      console.error(e);
+      return false;
+    }
+  };
+
+  const updateTheme = async (newTheme) => {
+    try {
+      await setThemeSetting(newTheme);
       await refreshData();
       return true;
     } catch (e) {
@@ -219,10 +287,15 @@ export const ExpenseProvider = ({ children }) => {
       value={{
         isDBReady,
         expenses,
+        incomes,
         budgets,
         goals,
         addExpense: handleAddExpense,
         deleteExpense: handleDeleteExpense,
+        updateExpense: handleUpdateExpense,
+        addIncome: handleAddIncome,
+        deleteIncome: handleDeleteIncome,
+        updateIncome: handleUpdateIncome,
         saveBudget: handleSaveBudget,
         deleteBudget: handleDeleteBudget,
         addGoal: handleAddGoal,
@@ -231,6 +304,8 @@ export const ExpenseProvider = ({ children }) => {
         clearAll: handleClearAll,
         userName,
         updateUserName,
+        theme,
+        updateTheme,
         refreshData
       }}
     >

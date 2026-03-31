@@ -6,14 +6,15 @@ import { CATEGORIES, COLORS } from '../utils/constants';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDate } from '../utils/formatters';
 
-const AddExpenseScreen = ({ navigation }) => {
-  const { addExpense } = useContext(ExpenseContext);
+const AddExpenseScreen = ({ route, navigation }) => {
+  const { addExpense, updateExpense } = useContext(ExpenseContext);
+  const editItem = route.params?.editItem;
+
+  const [amount, setAmount] = useState(editItem ? editItem.amount.toString() : '');
+  const [category, setCategory] = useState(editItem ? editItem.category : CATEGORIES[0].id);
+  const [note, setNote] = useState(editItem ? (editItem.note || '') : '');
   
-  const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState(CATEGORIES[0].id);
-  const [note, setNote] = useState('');
-  
-  const [date, setDate] = useState(new Date());
+  const [date, setDate] = useState(editItem && editItem.date ? new Date(editItem.date + 'T12:00:00') : new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
 
   const onChangeDate = (event, selectedDate) => {
@@ -32,7 +33,13 @@ const AddExpenseScreen = ({ navigation }) => {
     // Convert date to YYYY-MM-DD
     const isoDateString = date.toISOString().split('T')[0];
     
-    const success = await addExpense(Number(amount), category, isoDateString, note);
+    let success;
+    if (editItem) {
+      success = await updateExpense(editItem.id, Number(amount), category, isoDateString, note);
+    } else {
+      success = await addExpense(Number(amount), category, isoDateString, note);
+    }
+
     if (success) {
       navigation.goBack();
     } else {
@@ -112,7 +119,7 @@ const AddExpenseScreen = ({ navigation }) => {
       </View>
 
       <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-        <Text style={styles.saveButtonText}>Guardar Gasto</Text>
+        <Text style={styles.saveButtonText}>{editItem ? 'Actualizar Gasto' : 'Guardar Gasto'}</Text>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -140,6 +147,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
+    color: COLORS.text,
   },
   dateSelector: {
     flexDirection: 'row',
@@ -157,6 +165,7 @@ const styles = StyleSheet.create({
   textArea: {
     height: 100,
     textAlignVertical: 'top',
+    color: COLORS.text,
   },
   categoryContainer: {
     flexDirection: 'row',

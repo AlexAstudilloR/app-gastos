@@ -20,7 +20,15 @@ export const CATEGORIES = [
   { id: 'otros', label: 'Otros', icon: 'ellipsis-horizontal-circle-outline' },
 ];
 
-export const COLORS = {
+export const INCOME_CATEGORIES = [
+  { id: 'salario', label: 'Salario', icon: 'cash-outline' },
+  { id: 'negocio', label: 'Negocio', icon: 'briefcase-outline' },
+  { id: 'inversiones', label: 'Inversiones', icon: 'trending-up-outline' },
+  { id: 'regalos', label: 'Regalos', icon: 'gift-outline' },
+  { id: 'otros_ingresos', label: 'Otros', icon: 'ellipsis-horizontal-circle-outline' },
+];
+
+export const LIGHT_COLORS = {
   primary: '#2B2D42',
   secondary: '#8D99AE',
   accent: '#EF233C',
@@ -31,3 +39,19 @@ export const COLORS = {
   danger: '#D90429',
   success: '#20BF55'
 };
+
+export const DARK_COLORS = {
+  primary: '#1A1C29',
+  secondary: '#6B7A90',
+  accent: '#FF4D6D',
+  background: '#121212',
+  surface: '#1E1E24',
+  text: '#F8F9FA',
+  textLight: '#ADB5BD',
+  danger: '#FF4D4D',
+  success: '#2ecc71'
+};
+
+export const COLORS = LIGHT_COLORS; // Default static fallback
+
+export const getColors = (theme) => (theme === 'dark' ? DARK_COLORS : LIGHT_COLORS);

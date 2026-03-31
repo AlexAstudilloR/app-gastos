@@ -1,7 +1,7 @@
 export const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('es-ES', {
+  return new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency: 'EUR', // o USD según se prefiera
+    currency: 'USD',
     minimumFractionDigits: 2,
   }).format(amount);
 };

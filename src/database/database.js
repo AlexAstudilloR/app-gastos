@@ -26,6 +26,17 @@ export const initDB = async () => {
       );
     `);
 
+    // Tabla de Ingresos
+    await database.execAsync(`
+      CREATE TABLE IF NOT EXISTS incomes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        amount REAL NOT NULL,
+        category TEXT NOT NULL,
+        date TEXT NOT NULL,
+        note TEXT
+      );
+    `);
+
     // Tabla de Presupuestos
     await database.execAsync(`
       CREATE TABLE IF NOT EXISTS budgets (
@@ -92,6 +103,65 @@ export const deleteExpense = async (id) => {
   const statement = await database.prepareAsync('DELETE FROM expenses WHERE id = $id');
   try {
     await statement.executeAsync({ $id: id });
+  } finally {
+    await statement.finalizeAsync();
+  }
+};
+
+export const updateExpense = async (id, amount, category, date, note) => {
+  const database = await getDB();
+  const statement = await database.prepareAsync(
+    'UPDATE expenses SET amount = $amount, category = $category, date = $date, note = $note WHERE id = $id'
+  );
+  try {
+    await statement.executeAsync({ $amount: amount, $category: category, $date: date, $note: note, $id: id });
+  } finally {
+    await statement.finalizeAsync();
+  }
+};
+
+// Funciones para Ingresos
+export const addIncome = async (amount, category, date, note) => {
+  const database = await getDB();
+  const statement = await database.prepareAsync(
+    'INSERT INTO incomes (amount, category, date, note) VALUES ($amount, $category, $date, $note)'
+  );
+  try {
+    const result = await statement.executeAsync({
+      $amount: amount,
+      $category: category,
+      $date: date,
+      $note: note
+    });
+    return result.lastInsertRowId;
+  } finally {
+    await statement.finalizeAsync();
+  }
+};
+
+export const getIncomes = async () => {
+  const database = await getDB();
+  const allRows = await database.getAllAsync('SELECT * FROM incomes ORDER BY date DESC');
+  return allRows;
+};
+
+export const deleteIncome = async (id) => {
+  const database = await getDB();
+  const statement = await database.prepareAsync('DELETE FROM incomes WHERE id = $id');
+  try {
+    await statement.executeAsync({ $id: id });
+  } finally {
+    await statement.finalizeAsync();
+  }
+};
+
+export const updateIncome = async (id, amount, category, date, note) => {
+  const database = await getDB();
+  const statement = await database.prepareAsync(
+    'UPDATE incomes SET amount = $amount, category = $category, date = $date, note = $note WHERE id = $id'
+  );
+  try {
+    await statement.executeAsync({ $amount: amount, $category: category, $date: date, $note: note, $id: id });
   } finally {
     await statement.finalizeAsync();
   }
@@ -197,8 +267,26 @@ export const setUserName = async (name) => {
   }
 };
 
+export const getThemeSetting = async () => {
+  const database = await getDB();
+  const result = await database.getFirstAsync('SELECT value FROM user_settings WHERE key = "theme"');
+  return result ? result.value : 'light';
+};
+
+export const setThemeSetting = async (theme) => {
+  const database = await getDB();
+  const statement = await database.prepareAsync(
+    'REPLACE INTO user_settings (key, value) VALUES ("theme", $theme)'
+  );
+  try {
+    await statement.executeAsync({ $theme: theme });
+  } finally {
+    await statement.finalizeAsync();
+  }
+};
+
 // Función para reiniciar/borrar todos los datos (útil para settings)
 export const clearAllData = async () => {
   const database = await getDB();
-  await database.execAsync('DELETE FROM expenses; DELETE FROM budgets; DELETE FROM goals; DELETE FROM user_settings;');
+  await database.execAsync('DELETE FROM expenses; DELETE FROM incomes; DELETE FROM budgets; DELETE FROM goals; DELETE FROM user_settings;');
 };

@@ -1,15 +1,34 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { CATEGORY_COLORS, CATEGORIES, COLORS } from '../utils/constants';
+import { ExpenseContext } from '../context/ExpenseContext';
+import { CATEGORY_COLORS, CATEGORIES, INCOME_CATEGORIES, getColors } from '../utils/constants';
 import { formatCurrency, formatDate } from '../utils/formatters';
 
-const ExpenseCard = ({ expense }) => {
-  const categoryInfo = CATEGORIES.find(c => c.id === expense.category) || CATEGORIES[CATEGORIES.length - 1];
+const ExpenseCard = ({ expense, isIncome, onEdit, onDelete }) => {
+  const { theme } = React.useContext(ExpenseContext);
+  const colors = getColors(theme);
+  const styles = getStyles(colors);
+
+  const categoriesList = isIncome ? INCOME_CATEGORIES : CATEGORIES;
+  const categoryInfo = categoriesList.find(c => c.id === expense.category) || categoriesList[categoriesList.length - 1];
   const color = CATEGORY_COLORS[expense.category] || CATEGORY_COLORS.otros;
 
+  const handleLongPress = () => {
+    Alert.alert(
+      'Opciones',
+      '¿Qué deseas hacer con este registro?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Editar', onPress: () => onEdit && onEdit(expense) },
+        { text: 'Eliminar', onPress: () => onDelete && onDelete(expense.id), style: 'destructive' },
+      ],
+      { cancelable: true }
+    );
+  };
+
   return (
-    <View style={styles.card}>
+    <TouchableOpacity style={styles.card} onLongPress={handleLongPress} activeOpacity={0.7}>
       <View style={[styles.iconContainer, { backgroundColor: color + '33' }]}>
         <Ionicons name={categoryInfo.icon} size={24} color={color} />
       </View>
@@ -18,12 +37,14 @@ const ExpenseCard = ({ expense }) => {
         <Text style={styles.date}>{formatDate(expense.date)}</Text>
         {expense.note ? <Text style={styles.note} numberOfLines={1}>{expense.note}</Text> : null}
       </View>
-      <Text style={styles.amount}>-{formatCurrency(expense.amount)}</Text>
-    </View>
+      <Text style={[styles.amount, { color: isIncome ? colors.success : colors.danger }]}>
+        {isIncome ? '+' : '-'}{formatCurrency(expense.amount)}
+      </Text>
+    </TouchableOpacity>
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (COLORS) => StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
